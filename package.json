@@ -1,0 +1,21 @@
+{
+  "name": "issue-dupes",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Maintainer-labelled duplicate GitHub issues, and a measured test of whether Gemini embeddings find the original better than BM25.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "collect": "tsx src/collect/run.ts"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.0"
+  }
+}

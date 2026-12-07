@@ -120,5 +120,5 @@ The AI step is kept only if it clears the Gate 1 bar on held-out data. Duplicate
 
 - [ ] Measure embedding rate limits (requests per minute and per day, texts per batch call); owner reads AI Studio.
 - [ ] Decide the candidate window (for example, issues created in the 12 months before each query) and measure the corpus size per repository.
-- [ ] Find bot-authored and bulk-closed duplicates (pytorch) and define the exclusion rule.
+- [x] Find bot-authored and bulk-closed duplicates (pytorch) and define the exclusion rule. Done 2026-12-07: pytorch's "bulk" was one account flooding near-identical issues, not a bot; the flood and bot rules are in `docs/DATA.md`.
 - [ ] Check whether GitHub's own duplicate suggestions can be observed in the API, to compare against (**unverified**).
