@@ -93,7 +93,7 @@ The AI step is kept only if it clears the Gate 1 bar on held-out data. Duplicate
   - Both give 3072 dimensions by default and can be cut down to 128.
   - The two models' vector spaces are incompatible (aistudio.google.com/docs/embeddings).
 - **Pricing and data use.** Both are "Free of charge" on the free tier. Free-tier content is "used to improve our products: Yes" (aistudio.google.com/docs/pricing). So only public issue text from public repositories is sent, never private data.
-- **Rate limits** for embeddings are not published; the docs point to AI Studio. **Unverified**: they must be measured, and the owner should read them in AI Studio.
+- **Rate limits** for embeddings are not published; the docs point to AI Studio. Measured on 2026-12-08 (`docs/GEMINI.md`): 100 texts per minute and 1,000 per day per model, each text counted as one request.
 - **Key check (2026-12-07).** One call to each model with the existing free-tier key returned a 768-dimension vector.
 - **Feasibility question.** Every candidate issue must be embedded, not just the queries. A year of vscode issues is tens of thousands of texts. Corpus size against the free quota decides which repositories and time windows are possible. Gate 0 measures it.
 
@@ -109,7 +109,7 @@ The AI step is kept only if it clears the Gate 1 bar on held-out data. Duplicate
 - **Crowded space.** GitHub now does this natively, so the value is the measurement, not the tool.
 - **Memorisation.** Models may have seen these public issues in training. Held-out pairs will come from issues created after the collection starts or after the model's release, whichever the plan fixes.
 - **Leakage through the text.** A duplicate's body may be edited to mention the original's number. Issue references and links are stripped from query text for every method alike.
-- **Quota.** Embedding a large corpus may not fit in the free quota.
+- **Quota.** Confirmed 2026-12-08: the full corpus does not fit the free quota (1,000 texts a day), so embeddings can only re-rank a short list.
 - **No users.** Demand is not validated.
 
 ## Decision
@@ -118,7 +118,7 @@ The AI step is kept only if it clears the Gate 1 bar on held-out data. Duplicate
 
 ## Open research tasks
 
-- [ ] Measure embedding rate limits (requests per minute and per day, texts per batch call); owner reads AI Studio.
-- [ ] Decide the candidate window (for example, issues created in the 12 months before each query) and measure the corpus size per repository.
+- [x] Measure embedding rate limits. Done 2026-12-08: 100 per call, 100 per minute, 1,000 per day per model.
+- [ ] Decide the candidate window. Corpus measured 2026-12-08: about 198,000 issues for queries from 2025-06-01, far beyond the free quota. The method has to change (re-rank BM25's top candidates is the likely way); owner decides.
 - [x] Find bot-authored and bulk-closed duplicates (pytorch) and define the exclusion rule. Done 2026-12-07: pytorch's "bulk" was one account flooding near-identical issues, not a bot; the flood and bot rules are in `docs/DATA.md`.
 - [ ] Check whether GitHub's own duplicate suggestions can be observed in the API, to compare against (**unverified**).

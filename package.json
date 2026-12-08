@@ -10,7 +10,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "collect": "tsx src/collect/run.ts"
+    "collect": "tsx src/collect/run.ts",
+    "probe-limits": "tsx src/gemini/probe.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
