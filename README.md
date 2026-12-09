@@ -2,13 +2,14 @@
 
 Does a free-tier embedding model find the original of a duplicate GitHub issue better than BM25 keyword search? This repo will measure it on duplicates that maintainers marked themselves (GitHub's `duplicateOf`), with the pass bar and the held-out split fixed before any data is collected.
 
-**Status: Gate 0 in progress.** 5,816 labelled pairs collected from 8 repositories. The free Gemini tier embeds 1,000 texts a day, far fewer than the about 198,000 candidate issues, so the embedding method must be narrowed (likely to re-ranking BM25's top 20) before Gate 0 can pass. This is a portfolio project; demand has not been validated.
+**Status: Gate 0 in progress.** 5,816 labelled pairs collected from 8 repositories. The free Gemini tier embeds 1,000 texts a day, far fewer than the about 198,000 candidate issues, so the AI step is narrowed to **re-ranking BM25's top 20** (decided 2026-12-09, before any scoring). 120 dev and 295 held-out queries are sampled and frozen in `eval/`. Next: issue text and the BM25 baseline. This is a portfolio project; demand has not been validated.
 
 ```
 npm ci
 npm test
 GITHUB_TOKEN=... npm run collect    # writes data/pairs/ (git-ignored): ids and dates only
 GEMINI_API_KEY=... npm run probe-limits -- --model gemini-embedding-001 --every 62   # synthetic text only
+npm run sample-queries              # drew eval/*-queries.txt once; refuses to redraw
 ```
 
 - [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md): where labels come from, prior research, competitors, the free tier, data terms and risks

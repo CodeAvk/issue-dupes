@@ -119,6 +119,6 @@ The AI step is kept only if it clears the Gate 1 bar on held-out data. Duplicate
 ## Open research tasks
 
 - [x] Measure embedding rate limits. Done 2026-12-08: 100 per call, 100 per minute, 1,000 per day per model.
-- [ ] Decide the candidate window. Corpus measured 2026-12-08: about 198,000 issues for queries from 2025-06-01, far beyond the free quota. The method has to change (re-rank BM25's top candidates is the likely way); owner decides.
+- [x] Decide the candidate window. Corpus measured 2026-12-08: about 198,000 issues for queries from 2025-06-01, far beyond the free quota. Owner decided on 2026-12-09: embeddings re-rank BM25's top 20, on sampled queries (`VALIDATION_PLAN.md`).
 - [x] Find bot-authored and bulk-closed duplicates (pytorch) and define the exclusion rule. Done 2026-12-07: pytorch's "bulk" was one account flooding near-identical issues, not a bot; the flood and bot rules are in `docs/DATA.md`.
 - [ ] Check whether GitHub's own duplicate suggestions can be observed in the API, to compare against (**unverified**).

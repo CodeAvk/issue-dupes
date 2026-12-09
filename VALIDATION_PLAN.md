@@ -16,10 +16,23 @@ Pass when all hold:
 **Methods,** each ranking the candidates of one query:
 1. most recent first;
 2. BM25 (title and body), its parameters tuned on dev only;
-3. Gemini embeddings (one model, chosen on dev);
-4. optionally, BM25 or embeddings with a Gemini re-rank of the top 20, chosen on dev.
+3. ~~Gemini embeddings over all candidates~~ **replaced 2026-12-09, see below;**
+4. ~~optionally, a Gemini re-rank of the top 20~~ **dropped 2026-12-09:** text generation on the same free key allowed about 20 requests a day in the owner's earlier projects, too few for hundreds of queries.
 
 The best AI method on dev is frozen before held-out scoring, along with its model, dimensions, text preparation and prompt.
+
+### Change of 2026-12-09, before any scoring (owner decision)
+The free tier embeds 1,000 texts a day per model, and the full candidate corpus is about 198,000 issues (`docs/GEMINI.md`), so method 3 is replaced by:
+
+**3. BM25 top 20, re-ranked by Gemini embeddings.** BM25 (method 2, as tuned on dev) ranks every candidate; the query and BM25's top 20 are embedded, and those 20 are re-ordered. Positions 21 and below keep BM25's order. On dev, one of these is chosen and then frozen: the model (gemini-embedding-001 or gemini-embedding-2), and the score (cosine similarity alone, or `w * cosine + (1 - w) * normalised BM25` with w in 0.25, 0.5, 0.75).
+
+Consequences, accepted in advance:
+- The AI can only find originals that BM25 already put in its top 20, so BM25's recall@20 is the ceiling; it is reported next to every result. The question becomes "does embedding re-ranking help BM25", not "do embeddings retrieve better on their own".
+- **Queries are sampled,** since every query costs up to 21 texts. Seeded random sample per repository (`npm run sample-queries`, seed 20261209), frozen as id lists in `eval/` and never redrawn:
+  - dev: duplicates created 2025-06-01 to before 2026-09-01, up to 15 per repository;
+  - held-out: duplicates created from 2026-09-01 (to the collection cut-off of 2026-12-07), up to 50 per repository. This must give at least 200 queries.
+- **Text preparation, for every method alike:** title, a blank line, then the body, with issue references (`#123`, `owner/repo#123`) and links removed. Embeddings take the first 4,000 characters.
+- **Candidates:** the repository's issues created in the 12 months before the query, excluding the query itself. The pass bar above is unchanged.
 
 **Metrics:** recall@5 (primary), recall@1, recall@10 and MRR, overall and per repository.
 
@@ -42,3 +55,4 @@ Only after Gate 1 passes: a CLI (and possibly a GitHub Action) that, for a new i
 | 2026-12-07 | Research | Started. `duplicateOf` names the original for 64–100% of recent duplicates in 8 sampled repositories; volume is hundreds to thousands per repository since 2025. GitHub now previews native duplicate suggestions, and no tool found publishes accuracy. Prior research warns simple lexical methods are hard to beat. Both Gemini embedding models answer on the free key; limits are unpublished. Decision: go to Gate 0. See `PRODUCT_RESEARCH.md`. |
 | 2026-12-07 | 0 | Collector built and run. 10,333 duplicates read from 8 repositories; 5,816 pairs kept after counted exclusions (no original, original in another repository or newer, bots including three user-typed bot accounts, author floods of 5+ in 24 hours, repeats). Largest repository vscode at 34%. 5,266 dev and 550 held-out pairs; held-out not scored. Size part met; candidate corpus and embedding limits still open. See `docs/DATA.md`. |
 | 2026-12-08 | 0 | Embedding limits measured (`docs/GEMINI.md`): 100 texts per call, 100 per minute and **1,000 per day** per model, every text counted as one request. The planned corpus (every issue in the 12 months before each query) is about 198,000 texts for queries from 2025-06-01, about 200 days of quota. **Quota part not met by the planned design.** Method 3 must change before any scoring; the options are listed in `docs/GEMINI.md`, for the owner to decide. |
+| 2026-12-09 | 0 | Owner chose re-ranking: method 3 is now BM25's top 20 re-ranked by Gemini embeddings; method 4 dropped. Query samples drawn and frozen in `eval/` (see the change note under Gate 1). Recorded before any scoring. |
