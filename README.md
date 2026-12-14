@@ -12,6 +12,7 @@ GEMINI_API_KEY=... npm run probe-limits -- --model gemini-embedding-001 --every 
 npm run sample-queries              # drew eval/*-queries.txt once; refuses to redraw
 GITHUB_TOKEN=... npm run fetch-text -- --split dev   # issue text for dev queries, into data/text/
 npm run evaluate -- --split dev     # recency and BM25 baselines; held-out is refused
+GEMINI_API_KEY=... npm run embed -- --model gemini-embedding-001 --depth 20   # dev only; resumable, stops at the daily cap
 ```
 
 - [PRODUCT_RESEARCH.md](PRODUCT_RESEARCH.md): where labels come from, prior research, competitors, the free tier, data terms and risks

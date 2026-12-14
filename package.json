@@ -14,7 +14,8 @@
     "probe-limits": "tsx src/gemini/probe.ts",
     "sample-queries": "tsx src/eval/sample.ts",
     "fetch-text": "tsx src/collect/text.ts",
-    "evaluate": "tsx src/eval/run.ts"
+    "evaluate": "tsx src/eval/run.ts",
+    "embed": "tsx src/gemini/run.ts"
   },
   "devDependencies": {
     "@types/node": "26.6.6",
