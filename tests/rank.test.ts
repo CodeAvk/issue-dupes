@@ -75,7 +75,7 @@ describe("Bm25Index", () => {
 describe("metrics", () => {
   it("scores recall at each cut-off and MRR", () => {
     const s = score([1, 3, 7, null]);
-    expect(s.recall).toEqual({ 1: 0.25, 5: 0.5, 10: 0.75, 20: 0.75 });
+    expect(s.recall).toEqual({ 1: 0.25, 5: 0.5, 10: 0.75, 20: 0.75, 50: 0.75 });
     expect(s.mrr).toBeCloseTo((1 + 1 / 3 + 1 / 7) / 4);
     expect(score([]).mrr).toBe(0);
   });

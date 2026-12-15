@@ -1,5 +1,5 @@
 /**
- * npm run embed -- --model gemini-embedding-001 [--depth 20] [--split dev]
+ * npm run embed -- --model gemini-embedding-001 [--depth 50] [--split dev]
  *
  * Embeds what the re-ranker needs for the frozen dev queries: each scored query and its BM25
  * top `depth` (BM25 with the parameters frozen in eval/dev-baselines.json). Already-cached
@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { queriesOf, readTexts, type IssueText } from "../collect/text.js";
 import { Bm25Index, WINDOW_MS, type Bm25Params } from "../rank/bm25.js";
-import { embedText } from "../rank/rerank.js";
+import { embedText, RERANK_DEPTH } from "../rank/rerank.js";
 import { prepare } from "../rank/text.js";
 import { DailyTexts, EmbeddingCache } from "./cache.js";
 import { embedBatch, GeminiError, loadGeminiKey, MAX_BATCH, MODELS } from "./embed.js";
@@ -63,7 +63,7 @@ export function parseEmbedArgs(argv: string[]) {
   if (split !== "dev") throw new Error("only dev is embedded here; held-out is embedded once, after every choice is frozen");
   const model = get("--model") ?? "";
   if (!(MODELS as readonly string[]).includes(model)) throw new Error(`--model must be one of ${MODELS.join(", ")}`);
-  const depth = Number(get("--depth") ?? 20);
+  const depth = Number(get("--depth") ?? RERANK_DEPTH);
   if (!Number.isInteger(depth) || depth < 1 || depth > 100) throw new Error("--depth must be an integer from 1 to 100");
   return { split, model, depth };
 }

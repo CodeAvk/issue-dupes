@@ -9,6 +9,9 @@
 import type { Ranked } from "./bm25.js";
 import { prepare } from "./text.js";
 
+/** How many BM25 results are re-ranked: 50, by the owner's decision of 2026-12-15 (was 20). */
+export const RERANK_DEPTH = 50;
+
 /** Embeddings read at most this many characters of prepared text (fixed 2026-12-09). */
 export const EMBED_CHARS = 4000;
 

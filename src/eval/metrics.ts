@@ -1,6 +1,6 @@
 /** Ranking metrics over queries whose original has a known rank (1 = first). */
 
-export const KS = [1, 5, 10, 20] as const;
+export const KS = [1, 5, 10, 20, 50] as const;
 
 export interface Scores {
   queries: number;

@@ -41,3 +41,5 @@ On dev, that ceiling is **62.7%**, while the pass bar is BM25's R@5 plus 10 poin
 This is recorded before any embedding is computed. Changing the bar now would be moving the goalposts after seeing data, so the bar stays as it is. The owner decides whether to:
 - keep the design and run Gate 1 as planned, expecting a likely fail; or
 - re-rank deeper (for example the top 50) before any embedding is scored. That costs up to 51 texts per query, about 11,000 for the 212 held-out queries: 11 days of one model's free quota.
+
+**Decision (2026-12-15):** the owner chose to re-rank deeper, the top 50. BM25's R@50 on dev is 69.9% (R@30 63.9%, R@100 75.9%), so the ceiling is now above the bar. To pass, the re-ranker must still place about nine in ten of the originals BM25 finds in its top 50 into the top 5.

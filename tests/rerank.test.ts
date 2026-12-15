@@ -138,7 +138,7 @@ describe("spacingMs", () => {
 
 describe("parseEmbedArgs", () => {
   it("needs a known model, refuses held-out and bad depths", () => {
-    expect(parseEmbedArgs(["--model", "gemini-embedding-2"])).toEqual({ split: "dev", model: "gemini-embedding-2", depth: 20 });
+    expect(parseEmbedArgs(["--model", "gemini-embedding-2"])).toEqual({ split: "dev", model: "gemini-embedding-2", depth: 50 });
     expect(() => parseEmbedArgs([])).toThrow(/--model/);
     expect(() => parseEmbedArgs(["--model", "gemini-embedding-001", "--split", "heldout"])).toThrow(/held-out/);
     expect(() => parseEmbedArgs(["--model", "gemini-embedding-001", "--depth", "0"])).toThrow(/depth/);
