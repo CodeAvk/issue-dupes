@@ -40,11 +40,12 @@ export function planQuery(query: IssueText, top: number[], byN: Map<number, Issu
 
 /**
  * Free tier, measured 2026-12-14: 30,000 tokens a minute per model, besides 100 texts a minute.
- * Tokens are budgeted as characters / 2, which is cautious for code-heavy issue text.
+ * Tokens were first budgeted as characters / 2; on 2026-12-15 a batch of 60,000 characters was
+ * still refused, so the budget is now 40,000 characters a minute (1.33 characters per token).
  */
-export const CHARS_PER_MINUTE = 60_000;
+export const CHARS_PER_MINUTE = 40_000;
 
-const chars = (b: Job[]) => b.reduce((n, j) => n + j.text.length, 0);
+export const chars = (b: Job[]) => b.reduce((n, j) => n + j.text.length, 0);
 
 /** Batches of one task type, at most `size` texts and `maxChars` characters, in order. */
 export function batches(jobs: Job[], size = MAX_BATCH, maxChars = CHARS_PER_MINUTE): Job[][] {
@@ -69,6 +70,17 @@ export function parseEmbedArgs(argv: string[]) {
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * How long to wait before retrying a 429, or null to stop: only per-minute quotas are waited
+ * out, at most 3 times per batch; a per-day quota (or an unknown one) ends the run.
+ */
+export function perMinuteWait(e: GeminiError, attempt: number): number | null {
+  const ids = e.violations.map((v) => v.quotaId ?? "");
+  if (attempt >= 3 || ids.length === 0 || !ids.every((id) => id.includes("PerMinute"))) return null;
+  const secs = Number((e.retryDelay ?? "").replace(/s$/, ""));
+  return (Number.isFinite(secs) && secs > 0 ? secs : 60) * 1000 + 2000;
+}
 
 /** Retries network failures ("fetch failed"), not HTTP errors, with growing pauses. */
 export async function withNetworkRetry<T>(f: () => Promise<T>, tries = 4, wait: (ms: number) => Promise<unknown> = sleep): Promise<T> {
@@ -124,14 +136,26 @@ async function main() {
       if (wait > 0) await sleep(wait);
       daily.take(batch.length);
       nextSend = Date.now() + spacingMs(batch.length, chars(batch));
-      let vecs: number[][];
-      try {
-        vecs = await withNetworkRetry(() => embedBatch(batch.map((j) => j.text), { apiKey, model, dimensions: 768, taskType: batch[0]!.task }));
-      } catch (e) {
-        if (!(e instanceof GeminiError) || e.status !== 429) throw e;
-        const q = e.violations.map((v) => `${v.quotaId} = ${v.quotaValue ?? "?"}`).join("; ");
-        console.log(`stopped by a 429 after ${sent} texts this run (batch of ${batch.length}, ${batch.reduce((n, j) => n + j.text.length, 0)} characters): ${q || e.message.slice(0, 200)}; retry after ${e.retryDelay ?? "?"}`);
-        return;
+      let vecs: number[][] | null = null;
+      for (let attempt = 0; !vecs; attempt++) {
+        try {
+          vecs = await withNetworkRetry(() => embedBatch(batch.map((j) => j.text), { apiKey, model, dimensions: 768, taskType: batch[0]!.task }));
+        } catch (e) {
+          if (!(e instanceof GeminiError) || e.status !== 429) throw e;
+          const q = e.violations.map((v) => `${v.quotaId} = ${v.quotaValue ?? "?"}`).join("; ");
+          const wait = perMinuteWait(e, attempt);
+          if (wait === null) {
+            console.log(`stopped by a 429 after ${sent} texts this run (batch of ${batch.length}, ${chars(batch)} characters): ${q || e.message.slice(0, 200)}; retry after ${e.retryDelay ?? "?"}`);
+            return;
+          }
+          console.log(`per-minute 429 (${q}); waiting ${Math.round(wait / 1000)} s`);
+          await sleep(wait);
+          if (daily.left() < batch.length) {
+            console.log(`daily cap reached after ${sent} texts. Run again after midnight Pacific.`);
+            return;
+          }
+          daily.take(batch.length); // a refused call may still count against Google's daily quota
+        }
       }
       batch.forEach((j, i) => cache.add(j.key, vecs[i]!));
       sent += batch.length;

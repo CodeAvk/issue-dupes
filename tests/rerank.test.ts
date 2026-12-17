@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cosine, embedText, EMBED_CHARS, rerank, scoringKey, SCORINGS } from "../src/rank/rerank.js";
 import { DailyTexts, EmbeddingCache, pacificDate } from "../src/gemini/cache.js";
-import { batches, parseEmbedArgs, planQuery, spacingMs, withNetworkRetry, type Job } from "../src/gemini/run.js";
+import { batches, parseEmbedArgs, perMinuteWait, planQuery, spacingMs, withNetworkRetry, type Job } from "../src/gemini/run.js";
 import { GeminiError } from "../src/gemini/embed.js";
 
 describe("cosine", () => {
@@ -121,13 +121,28 @@ describe("withNetworkRetry", () => {
   });
 });
 
+describe("perMinuteWait", () => {
+  const err = (ids: string[], retryDelay: string | null = "24s") =>
+    new GeminiError(429, "quota", ids.map((quotaId) => ({ quotaId })), retryDelay);
+  it("waits out per-minute limits, a few times at most", () => {
+    expect(perMinuteWait(err(["EmbedContentTokensPerMinutePerProjectPerModel-FreeTier"]), 0)).toBe(26_000);
+    expect(perMinuteWait(err(["EmbedContentRequestsPerMinutePerUserPerProjectPerModel-FreeTier"], null), 1)).toBe(62_000);
+    expect(perMinuteWait(err(["EmbedContentTokensPerMinutePerProjectPerModel-FreeTier"]), 3)).toBeNull();
+  });
+  it("stops on a daily or unknown limit", () => {
+    expect(perMinuteWait(err(["EmbedContentRequestsPerDayPerUserPerProjectPerModel-FreeTier"]), 0)).toBeNull();
+    expect(perMinuteWait(err(["EmbedContentTokensPerMinutePerProjectPerModel-FreeTier", "EmbedContentRequestsPerDayPerUserPerProjectPerModel-FreeTier"]), 0)).toBeNull();
+    expect(perMinuteWait(err([]), 0)).toBeNull();
+  });
+});
+
 describe("spacingMs", () => {
   it("scales the pause with the batch size", () => {
     expect(spacingMs(100)).toBe(62_000);
     expect(spacingMs(20)).toBe(12_400);
     expect(spacingMs(1)).toBe(620);
-    expect(spacingMs(20, 60_000)).toBe(62_000); // characters dominate
-    expect(spacingMs(20, 30_000)).toBe(31_000);
+    expect(spacingMs(20, 40_000)).toBe(62_000); // characters dominate
+    expect(spacingMs(20, 20_000)).toBe(31_000);
   });
 
   it("splits batches that would pass the character budget", () => {
